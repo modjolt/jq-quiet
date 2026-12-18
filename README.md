@@ -9,6 +9,14 @@
 
 `jq -q` writes nothing to standard output, like `grep -q`. Together with `-e` it tests a value without printing it: `jq -eq '.port' config.json && echo ok`. No `> /dev/null`, so it works where there is no shell to redirect, such as systemd's `ExecCondition=` or `find -execdir`, and it keeps sensitive values out of CI logs. The exit status and every error message stay exactly what they are without `-q`. For [jq](https://github.com/jqlang/jq) 1.8.2.
 
+**Get it.** One `jq` binary, next to yours or in place of it. On Linux x64 (static, no dependencies):
+
+```bash
+curl -fsSL https://github.com/modjolt/jq-quiet/releases/download/v1/jq-quiet-linux-amd64.tar.gz | tar xz && ./jq/jq --version
+```
+
+[All downloads](https://github.com/modjolt/jq-quiet/releases/latest): Linux x64 and ARM64, macOS Apple silicon and Intel.
+
 **Asked for in** [jq #1225](https://github.com/jqlang/jq/issues/1225).
 
 ## Install
