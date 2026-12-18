@@ -60,7 +60,7 @@ Limits: jq still reads every input to the end, since with `-e` the last value de
 | macOS | Native. | 2026-12-18, on a Mac. Code: jq jq-1.8.2, mod tree `569ac4189d4736c2a1f584f5df76f3ff565bb1f1`. Evidence: `quiet/images/quiet.png` in that tree. Checks: `quiet` and `stock-unchanged`. |
 | Linux | The app can run on Linux. | Not recorded. |
 
-Builds with autotools (autoconf, automake, libtool) and a C compiler; oniguruma is built in. The checks need Python 3.8 or newer.
+Builds with autotools (autoconf, automake, libtool) and a C compiler; oniguruma is built in. The checks need Python 3.8 or newer. The download at the top needs no build tools and no ModJolt.
 
 ## Licence
 
