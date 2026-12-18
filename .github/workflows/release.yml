@@ -1,0 +1,84 @@
+# Builds jq from its source and the patch in this repository on each system, runs jq's own test suite and the
+# mod's checks with the binary it built, and only then makes the release. The macOS Apple silicon file is
+# cross-built on an Intel Mac and tried by hand. Started by a tag, or by hand to build and try without a release.
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  JQ_SHA: 34f7186b86743a083a589741b6cea95293524108 # jq-1.8.2
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, file: jq-quiet-linux-amd64, configure: '--enable-all-static' }
+          - { os: ubuntu-24.04-arm, file: jq-quiet-linux-arm64, configure: '--enable-all-static' }
+          - { os: macos-15-intel, file: jq-quiet-macos-amd64, configure: '' }
+          - { os: macos-15-intel, file: jq-quiet-macos-arm64, configure: '--host=aarch64-apple-darwin', cross: true }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: mod, persist-credentials: false }
+      - name: Build tools
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q && sudo apt-get install -yq autoconf automake libtool bison flex
+          else brew install autoconf automake libtool; fi
+      - name: Get jq's source, 1.8.2, by commit, with its oniguruma
+        run: |
+          git init -q app
+          git -C app fetch -q --depth 1 https://github.com/jqlang/jq.git "$JQ_SHA"
+          git -C app checkout -q FETCH_HEAD
+          test "$(git -C app rev-parse HEAD)" = "$JQ_SHA"
+          git -C app submodule update -q --init --depth 1
+      - run: git -C app apply "$PWD/mod/quiet/patch.diff"
+      - name: Build
+        working-directory: app
+        env:
+          CFLAGS: ${{ matrix.cross && '-O2 -arch arm64' || '-O2' }}
+          LDFLAGS: ${{ matrix.cross && '-arch arm64' || '' }}
+        run: |
+          printf '#!/bin/sh\necho 1.8.2-modjolt.1\n' > scripts/version
+          autoreconf -i
+          ./configure --with-oniguruma=builtin --disable-docs --disable-shared ${{ matrix.configure }}
+          make -j4
+          file jq
+      - name: jq's own tests and the mod's checks
+        if: ${{ !matrix.cross }}
+        working-directory: app
+        run: |
+          make -j4 check || { cat test-suite.log; exit 1; }
+          ./jq --version | grep -qx 'jq-1.8.2-modjolt.1'
+          JQ_BIN="$PWD/jq" python3 ../mod/quiet/checks/quiet.py quiet
+          JQ_BIN="$PWD/jq" python3 ../mod/quiet/checks/quiet.py stock
+      - name: Package
+        run: |
+          mkdir -p dist out/jq && cp app/jq out/jq/jq && cp app/COPYING out/jq/
+          tar -C out -czf dist/${{ matrix.file }}.tar.gz jq
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: '${{ matrix.file }}', path: dist }
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: dist, merge-multiple: true }
+      - run: cd dist && sha256sum * | tee SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: github.ref_type == 'tag'
+        with: { subject-path: 'dist/jq-quiet-*' }
+      - if: github.ref_type == 'tag'
+        run: gh release create "$TAG" dist/* --verify-tag --title "jq 1.8.2 with -q / --quiet" --notes-file build/release-notes.md
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
