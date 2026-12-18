@@ -17,7 +17,7 @@ curl -fsSL https://github.com/modjolt/jq-quiet/releases/download/v1/jq-quiet-lin
 
 [All downloads](https://github.com/modjolt/jq-quiet/releases/latest): Linux x64 and ARM64, macOS Apple silicon and Intel.
 
-**Asked for in** [jq #1225](https://github.com/jqlang/jq/issues/1225).
+**Asked for in** [jq #1225](https://github.com/jqlang/jq/issues/1225) ([our answer](https://github.com/jqlang/jq/issues/1225#issuecomment-7839089137)).
 
 ## Install
 
