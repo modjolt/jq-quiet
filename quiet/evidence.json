@@ -1,0 +1,16 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/quiet.png",
+      "alt": "A terminal: jq -eq '.port' config.json prints nothing and the shell echoes has a port; jq -eq '.tls' exits 1; jq -eq on secrets.json confirms an object without printing the token; a broken file still ",
+      "approved": true,
+      "size": 100905,
+      "sha256": "518d780376ff746b11c882f6f85eb78c29081182bef7ee54cbae3249e18ad2a1",
+      "record": {
+        "content": "fc997109022c50bb62a688f7831807d01a2b9eef85c3518ab2d82637b321e746",
+        "date": "2026-12-18"
+      }
+    }
+  ]
+}

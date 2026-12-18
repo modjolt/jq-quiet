@@ -1,0 +1,92 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.6",
+  "id": "quiet",
+  "title": "jq -q / --quiet: print nothing on standard output, like grep -q, but keep…",
+  "app": "jqlang/jq",
+  "upstream": "https://github.com/jqlang/jq",
+  "base": {
+    "ref": "jq-1.8.2",
+    "sha": "34f7186b86743a083a589741b6cea95293524108"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "quiet",
+      "run": "python3 \"$MODJOLT_CHECKS/quiet.py\" quiet"
+    },
+    {
+      "name": "stock-unchanged",
+      "run": "python3 \"$MODJOLT_CHECKS/quiet.py\" stock"
+    }
+  ],
+  "files": [
+    "docs/content/manual/dev/manual.yml",
+    "src/main.c",
+    "tests/shtest"
+  ],
+  "guards": [
+    "stock-unchanged"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "quiet"
+    ],
+    "guards": [
+      "stock-unchanged"
+    ],
+    "on": {
+      "version": "jq-1.8.2",
+      "commit": "34f7186b86743a083a589741b6cea95293524108",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "date": "2026-12-18"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "jq-1.8.2",
+      "commit": "34f7186b86743a083a589741b6cea95293524108",
+      "content": "fc997109022c50bb62a688f7831807d01a2b9eef85c3518ab2d82637b321e746",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "quiet",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "stock-unchanged",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-18",
+      "exact": true
+    }
+  },
+  "setup": {
+    "install": "git submodule update --init && autoreconf -i && ./configure --with-oniguruma=builtin --disable-docs --disable-shared",
+    "build": "make -j8 && cp jq \"$MODJOLT_BUILD/jq\"",
+    "test": "make check"
+  },
+  "hash": "fc997109022c50bb62a688f7831807d01a2b9eef85c3518ab2d82637b321e746",
+  "listing": {
+    "description": "jq -q / --quiet: print nothing on standard output, like grep -q, but keep…, for jqlang/jq jq-1.8.2. Community mod. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "jq-mod",
+      "jq",
+      "shell"
+    ]
+  }
+}

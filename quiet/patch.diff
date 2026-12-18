@@ -1,0 +1,105 @@
+diff --git a/docs/content/manual/dev/manual.yml b/docs/content/manual/dev/manual.yml
+index fcdbcfa3cf62d538ca84a3f26e3b4bd9d08e54eb..aa526eb784a34e5187969d765628a48896321a0d 100644
+--- a/docs/content/manual/dev/manual.yml
++++ b/docs/content/manual/dev/manual.yml
+@@ -288,6 +288,15 @@ sections:
+         Another way to set the exit status is with the `halt_error`
+         builtin function.
+ 
++      * `--quiet` / `-q`:
++
++        Write nothing to standard output.  The exit status, and
++        anything written to standard error (errors, `debug`,
++        `stderr`, `halt_error`), stay the same as without this
++        option.  Together with `--exit-status` this tests a value
++        without printing it, like `grep -q`:
++        `jq -eq '.key' file.json`.
++
+       * `--binary` / `-b`:
+ 
+         Windows users using WSL, MSYS2, or Cygwin, should use this option
+diff --git a/src/main.c b/src/main.c
+index fb5c7ab8e326fe691591622e025e94cdc861c87d..5d8bd69fb35753cd9250ea2cc6cda102dd6e9e5f 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -103,6 +103,8 @@ static void usage(int code, int keep_it_short) {
+       "      --jsonargs            consume remaining arguments as positional\n"
+       "                            JSON values;\n"
+       "  -e, --exit-status         set exit status code based on the output;\n"
++      "  -q, --quiet               write nothing to standard output; the exit\n"
++      "                            status and errors stay the same;\n"
+ #ifdef WIN32
+       "  -b, --binary              open input/output streams in binary mode;\n"
+ #endif
+@@ -157,6 +159,7 @@ enum {
+   UNBUFFERED_OUTPUT     = 2048,
+   EXIT_STATUS           = 4096,
+   SEQ                   = 16384,
++  QUIET                 = 65536,
+   /* debugging only */
+   DUMP_DISASM           = 32768,
+ };
+@@ -177,6 +180,24 @@ static int process(jq_state *jq, jv value, int flags, int dumpopts, int options)
+   jq_start(jq, value, flags);
+   jv result;
+   while (jv_is_valid(result = jq_next(jq))) {
++    if (options & QUIET) {
++      // Write nothing, but keep the exit status and errors the outputs would give
++      if ((options & RAW_OUTPUT0) && jv_get_kind(result) == JV_KIND_STRING &&
++          strlen(jv_string_value(result)) != (unsigned long)jv_string_length_bytes(jv_copy(result))) {
++        jv_free(result);
++        result = jv_invalid_with_msg(jv_string(
++              "Cannot dump a string containing NUL with --raw-output0 option"));
++        break;
++      }
++      if ((options & RAW_OUTPUT) && jv_get_kind(result) == JV_KIND_STRING)
++        ret = JQ_OK;
++      else if (jv_get_kind(result) == JV_KIND_FALSE || jv_get_kind(result) == JV_KIND_NULL)
++        ret = JQ_OK_NULL_KIND;
++      else
++        ret = JQ_OK;
++      jv_free(result);
++      continue;
++    }
+     if ((options & RAW_OUTPUT) && jv_get_kind(result) == JV_KIND_STRING) {
+       if (options & ASCII_OUTPUT) {
+         jv_dumpf(jv_copy(result), stdout, JV_PRINT_ASCII);
+@@ -452,6 +473,8 @@ int main(int argc, char* argv[]) {
+           parser_flags |= JV_PARSE_STREAMING | JV_PARSE_STREAM_ERRORS;
+         } else if (isoption(&text, 'e', "exit-status", is_short)) {
+           options |= EXIT_STATUS;
++        } else if (isoption(&text, 'q', "quiet", is_short)) {
++          options |= QUIET;
+         } else if (isoption(&text, 0, "args", is_short)) {
+           further_args_are_strings = 1;
+           further_args_are_json = 0;
+diff --git a/tests/shtest b/tests/shtest
+index aca82790bc4b7d7a9b45a1f0cfadebd3c975f8d5..bb24afaed77ca2ebc1834580415a60b1574a230c 100755
+--- a/tests/shtest
++++ b/tests/shtest
+@@ -132,6 +132,25 @@ printf "$data" | $JQ --exit-status 'select(.i==2) | false' > /dev/null 2>&1 || r
+ [ $ret -eq 1 ]
+ printf "$data" | $JQ --exit-status 'select(.i==2) | true' > /dev/null 2>&1
+ 
++## Test --quiet: no output, same exit status and errors
++printf "$data" | $JQ --quiet . > $d/out
++cmp $d/out /dev/null
++printf "$data" | $JQ -eq 'select(.i==2)' > $d/out
++cmp $d/out /dev/null
++ret=0
++printf "$data" | $JQ -eq 'select(.i==4)' > $d/out || ret=$?
++[ $ret -eq 4 ]
++cmp $d/out /dev/null
++ret=0
++printf "$data" | $JQ -qe 'select(.i==2) | false' > $d/out || ret=$?
++[ $ret -eq 1 ]
++cmp $d/out /dev/null
++ret=0
++printf '{"i": ' | $JQ -q . > $d/out 2> $d/err || ret=$?
++[ $ret -eq 5 ]
++cmp $d/out /dev/null
++grep -q 'jq: parse error' $d/err
++
+ 
+ # Regression test for #951
+ printf '"a\n' > $d/input
