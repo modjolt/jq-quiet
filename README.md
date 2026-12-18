@@ -3,7 +3,7 @@
 <!-- modjolt:generated start -->
 <img src="images/modjolt-mark.png" alt="ModJolt" width="160">
 
-**Official ModJolt mod.** Not endorsed by jq's maintainers.
+**Official [ModJolt](https://github.com/modjolt/modjolt) mod.** ModJolt: you describe the feature you want in an app, Claude Code builds it, and ModJolt keeps it working when the app updates. Not endorsed by jq's maintainers.
 
 ![A terminal: jq -eq '.port' config.json prints nothing and the shell echoes has a port; jq -eq '.tls' exits 1; jq -eq on secrets.json confirms an object without printing the token; a broken file still gets jq's parse error; find -execdir jq -eq lists only the settings.json that has a Value](images/quiet.png)
 
